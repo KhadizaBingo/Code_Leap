@@ -1,17 +1,54 @@
 import 'package:flutter/material.dart';
-import 'sections_page.dart'; // Import the sections page
-import 'course_data.dart'; // Import the data map we created earlier
+import 'package:code_leap/screens/sections_page.dart';
+import 'package:code_leap/screens/course_data.dart';
+import 'package:code_leap/screens/auth_service.dart';
 
-class LanguageLevelPage extends StatelessWidget {
+class LanguageLevelPage extends StatefulWidget {
   final String languageName;
+  final int courseId; // 👈 add this
 
-  const LanguageLevelPage({super.key, required this.languageName});
+  const LanguageLevelPage({
+    super.key,
+    required this.languageName,
+    required this.courseId, // 👈 add this
+  });
+
+  @override
+  State<LanguageLevelPage> createState() => _LanguageLevelPageState();
+}
+
+class _LanguageLevelPageState extends State<LanguageLevelPage> {
+  final AuthService _authService = AuthService();
+  Map? _courseDetail;
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadCourseDetail();
+  }
+
+  Future<void> _loadCourseDetail() async {
+    setState(() => _isLoading = true);
+    try {
+      final course = await _authService.getCourseDetail(widget.courseId);
+      if (mounted) {
+        setState(() {
+          _courseDetail = course;
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      print('❌ Error loading course: $e');
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
-    // Retrieve the levels for the selected language (e.g., Python, Dart)
+    // Fallback to local data if API fails
     final List<Map<String, dynamic>> levels =
-        CourseData.data[languageName] ?? [];
+        CourseData.data[widget.languageName] ?? [];
 
     return Scaffold(
       body: Container(
@@ -27,7 +64,7 @@ class LanguageLevelPage extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // BACK BUTTON & TITLE
+              // TOP BAR
               Padding(
                 padding: const EdgeInsets.all(16.0),
                 child: Row(
@@ -37,7 +74,7 @@ class LanguageLevelPage extends StatelessWidget {
                       icon: const Icon(Icons.arrow_back, color: Colors.white),
                     ),
                     Text(
-                      "$languageName Course",
+                      "${widget.languageName} Course",
                       style: const TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
@@ -48,6 +85,77 @@ class LanguageLevelPage extends StatelessWidget {
                 ),
               ),
 
+              // Course info from Django
+              if (!_isLoading && _courseDetail != null)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(14),
+                    margin: const EdgeInsets.only(bottom: 16),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.15),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          _courseDetail!['description'] ?? '',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 13,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.menu_book,
+                              color: Colors.white70,
+                              size: 14,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              "${(_courseDetail!['lessons'] as List?)?.length ?? 0} Lessons",
+                              style: const TextStyle(
+                                color: Colors.white70,
+                                fontSize: 12,
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            const Icon(
+                              Icons.bar_chart,
+                              color: Colors.white70,
+                              size: 14,
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              (_courseDetail!['level'] ?? 'beginner')
+                                  .toString()
+                                  .toUpperCase(),
+                              style: const TextStyle(
+                                color: Colors.white70,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+              // Loading indicator
+              if (_isLoading)
+                const Padding(
+                  padding: EdgeInsets.all(16),
+                  child: Center(
+                    child: CircularProgressIndicator(color: Colors.white),
+                  ),
+                ),
+
+              // Levels list
               Expanded(
                 child: ListView.builder(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -73,12 +181,14 @@ class LanguageLevelPage extends StatelessWidget {
       padding: const EdgeInsets.only(bottom: 12),
       child: InkWell(
         onTap: () {
-          // CONNECTION LOGIC
           Navigator.push(
             context,
             MaterialPageRoute(
-              builder: (context) =>
-                  SectionsPage(level: levelName, sections: sections),
+              builder: (context) => SectionsPage(
+                level: levelName,
+                courseId: widget.courseId, // 👈 pass courseId from Django
+                sections: sections, // 👈 keep as fallback
+              ),
             ),
           );
         },
@@ -92,24 +202,52 @@ class LanguageLevelPage extends StatelessWidget {
           ),
           child: Row(
             children: [
-              const Icon(Icons.psychology, color: Colors.white, size: 30),
+              // Level icon based on index
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.2),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.psychology,
+                  color: Colors.white,
+                  size: 24,
+                ),
+              ),
+
               const SizedBox(width: 16),
+
               Expanded(
                 child: Hero(
                   tag: 'level_title_$levelName',
                   child: Material(
                     color: Colors.transparent,
-                    child: Text(
-                      levelName,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          levelName,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          "${sections.length} sections",
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 12,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
               ),
+
               const Icon(Icons.chevron_right, color: Colors.white70),
             ],
           ),

@@ -3,7 +3,6 @@ import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class AuthService {
-  // 👇 Change this based on where you're running Flutter
   static const baseUrl = 'http://localhost:8000/api/accounts'; // Flutter Web
   // static const baseUrl = 'http://10.0.2.2:8000/api/accounts'; // Android Emulator
   // static const baseUrl = 'http://192.168.x.x:8000/api/accounts'; // Real Device
@@ -32,6 +31,7 @@ class AuthService {
         await _storage.write(key: 'username', value: username);
         return true;
       }
+      print('Register failed: ${res.body}');
       return false;
     } catch (e) {
       print('Register error: $e');
@@ -57,6 +57,7 @@ class AuthService {
         await _storage.write(key: 'username', value: username);
         return true;
       }
+      print('Login failed: ${res.body}');
       return false;
     } catch (e) {
       print('Login error: $e');
@@ -87,45 +88,18 @@ class AuthService {
   }
 
   // ─────────────────────────────────────────
-  // GET PROFILE (authenticated request)
+  // GET ACCESS TOKEN
   // ─────────────────────────────────────────
-  Future<Map?> getProfile() async {
-    try {
-      final token = await _storage.read(key: 'access');
-
-      if (token == null) return null;
-
-      final res = await http.get(
-        Uri.parse('$baseUrl/profile/'),
-        headers: {
-          'Authorization': 'Bearer $token',
-          'Content-Type': 'application/json',
-        },
-      );
-
-      if (res.statusCode == 200) {
-        return jsonDecode(res.body);
-      }
-
-      if (res.statusCode == 401) {
-        final refreshed = await _refreshToken();
-        if (refreshed) return getProfile();
-      }
-
-      return null;
-    } catch (e) {
-      print('Get profile error: $e');
-      return null;
-    }
+  Future<String?> getAccessToken() async {
+    return await _storage.read(key: 'access');
   }
 
   // ─────────────────────────────────────────
-  // REFRESH TOKEN
+  // REFRESH TOKEN (internal)
   // ─────────────────────────────────────────
   Future<bool> _refreshToken() async {
     try {
       final refresh = await _storage.read(key: 'refresh');
-
       if (refresh == null) return false;
 
       final res = await http.post(
@@ -145,6 +119,83 @@ class AuthService {
     } catch (e) {
       print('Refresh token error: $e');
       return false;
+    }
+  }
+
+  // ─────────────────────────────────────────
+  // GET PROFILE
+  // ─────────────────────────────────────────
+  Future<Map?> getProfile() async {
+    try {
+      final token = await _storage.read(key: 'access');
+      if (token == null) return null;
+
+      final res = await http.get(
+        Uri.parse('$baseUrl/profile/'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      );
+
+      if (res.statusCode == 200) return jsonDecode(res.body);
+
+      if (res.statusCode == 401) {
+        final refreshed = await _refreshToken();
+        if (refreshed) return getProfile();
+      }
+
+      return null;
+    } catch (e) {
+      print('Get profile error: $e');
+      return null;
+    }
+  }
+
+  // ─────────────────────────────────────────
+  // GET FULL STATS
+  // ─────────────────────────────────────────
+  Future<Map?> getUserStats() async {
+    try {
+      final token = await _storage.read(key: 'access');
+      if (token == null) return null;
+
+      final res = await http.get(
+        Uri.parse('$baseUrl/stats/'),
+        headers: {'Authorization': 'Bearer $token'},
+      );
+
+      if (res.statusCode == 200) return jsonDecode(res.body);
+
+      if (res.statusCode == 401) {
+        final refreshed = await _refreshToken();
+        if (refreshed) return getUserStats();
+      }
+
+      return null;
+    } catch (e) {
+      print('Get stats error: $e');
+      return null;
+    }
+  }
+
+  // ─────────────────────────────────────────
+  // UPDATE STREAK
+  // ─────────────────────────────────────────
+  Future<void> updateStreak() async {
+    try {
+      final token = await _storage.read(key: 'access');
+      if (token == null) return;
+
+      await http.post(
+        Uri.parse('$baseUrl/streak/'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+      );
+    } catch (e) {
+      print('Update streak error: $e');
     }
   }
 
@@ -183,9 +234,58 @@ class AuthService {
   }
 
   // ─────────────────────────────────────────
-  // COURSE & LESSON METHODS (Now inside the class)
+  // GET ALL COURSES
   // ─────────────────────────────────────────
+  Future<List<dynamic>> getCourses() async {
+    try {
+      final token = await _storage.read(key: 'access');
+      final res = await http.get(
+        Uri.parse('$baseUrl/courses/'),
+        headers: {'Authorization': 'Bearer $token'},
+      );
 
+      if (res.statusCode == 200) return jsonDecode(res.body);
+
+      if (res.statusCode == 401) {
+        final refreshed = await _refreshToken();
+        if (refreshed) return getCourses();
+      }
+
+      return [];
+    } catch (e) {
+      print('Get courses error: $e');
+      return [];
+    }
+  }
+
+  // ─────────────────────────────────────────
+  // GET COURSE DETAIL
+  // ─────────────────────────────────────────
+  Future<Map?> getCourseDetail(int courseId) async {
+    try {
+      final token = await _storage.read(key: 'access');
+      final res = await http.get(
+        Uri.parse('$baseUrl/courses/$courseId/'),
+        headers: {'Authorization': 'Bearer $token'},
+      );
+
+      if (res.statusCode == 200) return jsonDecode(res.body);
+
+      if (res.statusCode == 401) {
+        final refreshed = await _refreshToken();
+        if (refreshed) return getCourseDetail(courseId);
+      }
+
+      return null;
+    } catch (e) {
+      print('Get course detail error: $e');
+      return null;
+    }
+  }
+
+  // ─────────────────────────────────────────
+  // COMPLETE LESSON
+  // ─────────────────────────────────────────
   Future<bool> completeLesson(int lessonId) async {
     try {
       final token = await _storage.read(key: 'access');
@@ -196,41 +296,97 @@ class AuthService {
           'Content-Type': 'application/json',
         },
       );
-      return res.statusCode == 200;
+
+      if (res.statusCode == 200) return true;
+
+      if (res.statusCode == 401) {
+        final refreshed = await _refreshToken();
+        if (refreshed) return completeLesson(lessonId);
+      }
+
+      return false;
     } catch (e) {
+      print('Complete lesson error: $e');
       return false;
     }
   }
 
-  Future<List<dynamic>> getCourses() async {
+  // ─────────────────────────────────────────
+  // GET LESSON QUIZ
+  // ─────────────────────────────────────────
+  Future<Map?> getLessonQuiz(int lessonId) async {
     try {
       final token = await _storage.read(key: 'access');
       final res = await http.get(
-        Uri.parse('$baseUrl/courses/'),
+        Uri.parse('$baseUrl/lesson/$lessonId/quiz/'),
         headers: {'Authorization': 'Bearer $token'},
       );
+
       if (res.statusCode == 200) return jsonDecode(res.body);
+
       if (res.statusCode == 401) {
         final refreshed = await _refreshToken();
-        if (refreshed) return getCourses();
+        if (refreshed) return getLessonQuiz(lessonId);
       }
-      return [];
+
+      return null;
     } catch (e) {
-      return [];
+      print('Get lesson quiz error: $e');
+      return null;
     }
   }
 
-  Future<Map?> getCourseDetail(int courseId) async {
+  // ─────────────────────────────────────────
+  // SUBMIT QUIZ
+  // ─────────────────────────────────────────
+  Future<Map?> submitQuiz(int lessonId, Map<String, String> answers) async {
     try {
       final token = await _storage.read(key: 'access');
-      final res = await http.get(
-        Uri.parse('$baseUrl/courses/$courseId/'),
-        headers: {'Authorization': 'Bearer $token'},
+      final res = await http.post(
+        Uri.parse('$baseUrl/lesson/$lessonId/submit/'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({'answers': answers}),
       );
+
       if (res.statusCode == 200) return jsonDecode(res.body);
+
+      if (res.statusCode == 401) {
+        final refreshed = await _refreshToken();
+        if (refreshed) return submitQuiz(lessonId, answers);
+      }
+
       return null;
     } catch (e) {
+      print('Submit quiz error: $e');
       return null;
     }
   }
-} // End of AuthService class
+
+  // ─────────────────────────────────────────
+  // GET ACHIEVEMENTS
+  // ─────────────────────────────────────────
+  Future<List<dynamic>> getAchievements() async {
+    try {
+      final token = await _storage.read(key: 'access');
+      final res = await http.get(
+        Uri.parse('$baseUrl/achievements/'),
+        headers: {'Authorization': 'Bearer $token'},
+      );
+
+      if (res.statusCode == 200) return jsonDecode(res.body);
+
+      if (res.statusCode == 401) {
+        final refreshed = await _refreshToken();
+        if (refreshed) return getAchievements();
+      }
+
+      return [];
+    } catch (e) {
+      print('Get achievements error: $e');
+      return [];
+    }
+  }
+}

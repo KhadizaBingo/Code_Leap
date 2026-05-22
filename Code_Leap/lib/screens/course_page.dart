@@ -1,18 +1,20 @@
 import 'package:flutter/material.dart';
-import 'language_level_page.dart'; // Ensure this matches your filename
+import 'package:code_leap/screens/language_level_page.dart';
 
 class CoursePage extends StatelessWidget {
   final String language;
   final String description;
   final String imagePath;
   final double progress;
+  final int courseId;
 
   const CoursePage({
     super.key,
     required this.language,
     required this.description,
     required this.imagePath,
-    this.progress = 0.2,
+    required this.courseId,
+    this.progress = 0.0,
   });
 
   @override
@@ -22,7 +24,7 @@ class CoursePage extends StatelessWidget {
       body: SafeArea(
         child: Column(
           children: [
-            // --- TOP BAR ---
+            // TOP BAR
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 10),
               child: Row(
@@ -43,7 +45,7 @@ class CoursePage extends StatelessWidget {
               ),
             ),
 
-            // --- PROGRESS CARD ---
+            // PROGRESS CARD (real progress from Django)
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Container(
@@ -74,20 +76,13 @@ class CoursePage extends StatelessWidget {
 
             const SizedBox(height: 25),
 
-            // --- COURSE IMAGE ---
+            // IMAGE
             Container(
               margin: const EdgeInsets.symmetric(horizontal: 20),
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(20),
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
-                    blurRadius: 10,
-                    offset: const Offset(0, 5),
-                  ),
-                ],
               ),
               child: Image.asset(
                 imagePath,
@@ -100,10 +95,10 @@ class CoursePage extends StatelessWidget {
 
             const SizedBox(height: 20),
 
-            // --- DESCRIPTION ---
+            // DESCRIPTION
             Container(
               margin: const EdgeInsets.symmetric(horizontal: 20),
-              padding: const EdgeInsets.all(20),
+              padding: const EdgeInsets.all(15),
               decoration: BoxDecoration(
                 color: Colors.white,
                 borderRadius: BorderRadius.circular(15),
@@ -121,7 +116,7 @@ class CoursePage extends StatelessWidget {
 
             const Spacer(),
 
-            // --- CONTINUE BUTTON ---
+            // CONTINUE BUTTON → goes to LanguageLevelPage with real courseId
             Padding(
               padding: const EdgeInsets.all(20),
               child: SizedBox(
@@ -129,12 +124,13 @@ class CoursePage extends StatelessWidget {
                 height: 55,
                 child: ElevatedButton(
                   onPressed: () {
-                    // FIX: Navigate to LanguageLevelPage
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) =>
-                            LanguageLevelPage(languageName: language),
+                        builder: (context) => LanguageLevelPage(
+                          languageName: language,
+                          courseId: courseId,
+                        ),
                       ),
                     );
                   },
@@ -143,15 +139,10 @@ class CoursePage extends StatelessWidget {
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(15),
                     ),
-                    elevation: 0,
                   ),
                   child: const Text(
                     "Continue",
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(color: Colors.white),
                   ),
                 ),
               ),

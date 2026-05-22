@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
-import 'learning_page.dart';
-import 'auth_service.dart'; // Ensure this exists in your project
+import 'package:code_leap/screens/learning_page.dart';
 
 class PreferencePage extends StatefulWidget {
   const PreferencePage({super.key});
@@ -10,10 +9,18 @@ class PreferencePage extends StatefulWidget {
 }
 
 class _PreferencePageState extends State<PreferencePage> {
-  final AuthService _authService = AuthService(); // Integrated for no errors
   String? selected;
   String? suggestion;
   bool showRecommendation = false;
+
+  // Maps language name to emoji icon
+  final Map<String, String> _languageIcons = {
+    'Python': '🐍',
+    'Java': '☕',
+    'C': '⚙️',
+    'C++': '🔧',
+    'Advanced Java': '☕',
+  };
 
   String getSuggestion(String answer) {
     switch (answer) {
@@ -32,7 +39,17 @@ class _PreferencePageState extends State<PreferencePage> {
     }
   }
 
-  // --- UI Helper for Options ---
+  void _startLearning() {
+    if (suggestion == null) return;
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => LearningPage(recommendedLanguage: suggestion),
+      ),
+    );
+  }
+
   Widget option(String text) {
     bool isSelected = selected == text;
     return GestureDetector(
@@ -52,6 +69,15 @@ class _PreferencePageState extends State<PreferencePage> {
             color: isSelected ? const Color(0xFFB7D46D) : Colors.grey.shade300,
             width: 2,
           ),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: const Color(0xFFB7D46D).withOpacity(0.3),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
+              : [],
         ),
         child: Row(
           children: [
@@ -85,6 +111,7 @@ class _PreferencePageState extends State<PreferencePage> {
         child: SafeArea(
           child: Stack(
             children: [
+              // Back button
               Positioned(
                 top: 10,
                 left: 10,
@@ -93,6 +120,7 @@ class _PreferencePageState extends State<PreferencePage> {
                   icon: const Icon(Icons.arrow_back, color: Colors.white),
                 ),
               ),
+
               Padding(
                 padding: const EdgeInsets.only(top: 60),
                 child: Center(
@@ -107,6 +135,7 @@ class _PreferencePageState extends State<PreferencePage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          // Title
                           const Text(
                             "Quick Question",
                             style: TextStyle(
@@ -120,14 +149,17 @@ class _PreferencePageState extends State<PreferencePage> {
                             style: TextStyle(color: Colors.grey),
                           ),
                           const SizedBox(height: 20),
+
+                          // Options
                           option("I'm new"),
                           option("Python"),
                           option("C"),
                           option("C++"),
                           option("Java"),
+
                           const SizedBox(height: 20),
 
-                          // --- Continue Button ---
+                          // Continue button
                           if (selected != null && !showRecommendation)
                             SizedBox(
                               width: double.infinity,
@@ -150,15 +182,22 @@ class _PreferencePageState extends State<PreferencePage> {
                               ),
                             ),
 
-                          // --- Recommendation Section ---
+                          // Recommendation section
                           if (showRecommendation)
                             Container(
                               width: double.infinity,
                               margin: const EdgeInsets.only(top: 20),
                               padding: const EdgeInsets.all(16),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFB7D46D).withOpacity(0.2),
+                                color: const Color(
+                                  0xFFB7D46D,
+                                ).withOpacity(0.15),
                                 borderRadius: BorderRadius.circular(16),
+                                border: Border.all(
+                                  color: const Color(
+                                    0xFFB7D46D,
+                                  ).withOpacity(0.4),
+                                ),
                               ),
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -171,37 +210,74 @@ class _PreferencePageState extends State<PreferencePage> {
                                     ),
                                   ),
                                   const SizedBox(height: 8),
-                                  Text(
-                                    "We recommend: $suggestion",
-                                    style: const TextStyle(
-                                      fontSize: 22,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                  const SizedBox(height: 15),
-                                  SizedBox(
-                                    width: double.infinity,
-                                    height: 45,
-                                    child: ElevatedButton(
-                                      onPressed: () {
-                                        Navigator.push(
-                                          context,
-                                          MaterialPageRoute(
-                                            builder: (context) => LearningPage(
-                                              recommendedLanguage:
-                                                  suggestion, // Passing data to next page
+
+                                  // Language with icon
+                                  Row(
+                                    children: [
+                                      Text(
+                                        _languageIcons[suggestion] ?? '📘',
+                                        style: const TextStyle(fontSize: 32),
+                                      ),
+                                      const SizedBox(width: 10),
+                                      Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          const Text(
+                                            "We recommend:",
+                                            style: TextStyle(
+                                              color: Colors.grey,
+                                              fontSize: 13,
                                             ),
                                           ),
-                                        );
-                                      },
+                                          Text(
+                                            suggestion ?? '',
+                                            style: const TextStyle(
+                                              fontSize: 24,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+
+                                  const SizedBox(height: 15),
+
+                                  // Start Learning button
+                                  SizedBox(
+                                    width: double.infinity,
+                                    height: 48,
+                                    child: ElevatedButton(
+                                      onPressed: _startLearning,
                                       style: ElevatedButton.styleFrom(
                                         backgroundColor: const Color(
-                                          0xFFB7D46D,
+                                          0xFF02021A,
+                                        ),
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
                                         ),
                                       ),
-                                      child: const Text(
-                                        "Start Learning",
-                                        style: TextStyle(color: Colors.white),
+                                      child: const Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          Icon(
+                                            Icons.play_arrow,
+                                            color: Colors.white,
+                                          ),
+                                          SizedBox(width: 8),
+                                          Text(
+                                            "Start Learning",
+                                            style: TextStyle(
+                                              color: Colors.white,
+                                              fontSize: 16,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ],
                                       ),
                                     ),
                                   ),
