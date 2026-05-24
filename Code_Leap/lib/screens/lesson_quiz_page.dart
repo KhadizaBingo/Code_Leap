@@ -24,9 +24,12 @@ class _LessonQuizPageState extends State<LessonQuizPage> {
 
   int _currentIndex = 0;
   String? _selectedAnswer;
+  String? _correctAnswer;
+  bool _answered = false;
   int _score = 0;
   bool _quizFinished = false;
   int _xpEarned = 0;
+  bool _isRetry = false;
 
   Map<String, String> _answers = {};
 
@@ -61,7 +64,9 @@ class _LessonQuizPageState extends State<LessonQuizPage> {
       if (result != null && mounted) {
         setState(() {
           _score = result['correct'] ?? 0;
+          // ✅ Only show XP if not a retry
           _xpEarned = result['xp_earned'] ?? 0;
+          _isRetry = result['is_retry'] ?? false;
           _quizFinished = true;
           _isSubmitting = false;
         });
@@ -73,11 +78,21 @@ class _LessonQuizPageState extends State<LessonQuizPage> {
   }
 
   void _selectAnswer(String answer) {
-    setState(() => _selectedAnswer = answer);
+    if (_answered) return;
+
+    final question = _questions[_currentIndex];
+    final correct = question['correct_answer']?.toString().toLowerCase() ?? '';
+
+    setState(() {
+      _selectedAnswer = answer;
+      _correctAnswer = correct;
+      _answered = true;
+      _answers[question['id'].toString()] = answer;
+    });
   }
 
   void _nextQuestion() {
-    if (_selectedAnswer == null) {
+    if (!_answered) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text("Please select an answer first!"),
@@ -87,13 +102,12 @@ class _LessonQuizPageState extends State<LessonQuizPage> {
       return;
     }
 
-    final question = _questions[_currentIndex];
-    _answers[question['id'].toString()] = _selectedAnswer!;
-
     if (_currentIndex < _questions.length - 1) {
       setState(() {
         _currentIndex++;
         _selectedAnswer = null;
+        _correctAnswer = null;
+        _answered = false;
       });
     } else {
       _submitQuiz();
@@ -103,6 +117,7 @@ class _LessonQuizPageState extends State<LessonQuizPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.white,
       body: Container(
         width: double.infinity,
         decoration: const BoxDecoration(
@@ -132,16 +147,34 @@ class _LessonQuizPageState extends State<LessonQuizPage> {
   // ─────────────────────────────────────────
   Widget _buildTopBar() {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.end,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
+          Container(
+            width: 36,
+            height: 36,
+            decoration: BoxDecoration(
+              color: const Color(0xFFB7D46D),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Center(
+              child: Text("🐍", style: TextStyle(fontSize: 18)),
+            ),
+          ),
           TextButton.icon(
             onPressed: () => Navigator.pop(context),
-            icon: const Icon(Icons.arrow_back, size: 16, color: Colors.black54),
+            style: TextButton.styleFrom(
+              backgroundColor: Colors.white.withOpacity(0.15),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            ),
+            icon: const Icon(Icons.arrow_back, size: 16, color: Colors.white),
             label: const Text(
               "Back to Levels",
-              style: TextStyle(color: Colors.black54, fontSize: 13),
+              style: TextStyle(color: Colors.white, fontSize: 13),
             ),
           ),
         ],
@@ -163,31 +196,39 @@ class _LessonQuizPageState extends State<LessonQuizPage> {
         Expanded(
           child: Center(
             child: SingleChildScrollView(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Container(
-                margin: const EdgeInsets.symmetric(horizontal: 20),
                 padding: const EdgeInsets.all(24),
                 decoration: BoxDecoration(
                   color: Colors.white,
                   borderRadius: BorderRadius.circular(20),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.1),
+                      blurRadius: 10,
+                    ),
+                  ],
                 ),
                 child: Column(
-                  mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Question counter + score
+                    // Counter + score
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
                           "Question $current of $total",
                           style: const TextStyle(
-                            fontSize: 14,
+                            fontSize: 15,
                             fontWeight: FontWeight.w600,
                             color: Colors.black87,
                           ),
                         ),
                         Text(
-                          "Score: $_score / $total",
+                          "Score: ${_answers.length > 0 ? _answers.entries.where((e) {
+                                  final q = _questions.firstWhere((q) => q['id'].toString() == e.key, orElse: () => {});
+                                  return q.isNotEmpty && e.value == q['correct_answer']?.toString().toLowerCase();
+                                }).length : 0} / $current",
                           style: const TextStyle(
                             fontSize: 13,
                             color: Colors.grey,
@@ -209,13 +250,13 @@ class _LessonQuizPageState extends State<LessonQuizPage> {
                       ),
                     ),
 
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 20),
 
-                    // Question text
+                    // Question
                     Text(
                       question['question'] ?? '',
                       style: const TextStyle(
-                        fontSize: 18,
+                        fontSize: 20,
                         fontWeight: FontWeight.bold,
                         color: Colors.black,
                         height: 1.4,
@@ -230,16 +271,19 @@ class _LessonQuizPageState extends State<LessonQuizPage> {
                     _buildOption('c', question['option_c'] ?? ''),
                     _buildOption('d', question['option_d'] ?? ''),
 
-                    const SizedBox(height: 24),
+                    // Feedback box
+                    if (_answered) _buildFeedbackBox(question),
 
-                    // Next / Submit button
+                    const SizedBox(height: 16),
+
+                    // Next button
                     SizedBox(
                       width: double.infinity,
-                      height: 50,
+                      height: 52,
                       child: ElevatedButton(
                         onPressed: _isSubmitting ? null : _nextQuestion,
                         style: ElevatedButton.styleFrom(
-                          backgroundColor: _selectedAnswer != null
+                          backgroundColor: _answered
                               ? const Color(0xFF02021A)
                               : Colors.grey.shade400,
                           shape: RoundedRectangleBorder(
@@ -252,11 +296,11 @@ class _LessonQuizPageState extends State<LessonQuizPage> {
                               )
                             : Text(
                                 _currentIndex < _questions.length - 1
-                                    ? "Next Question →"
-                                    : "Submit Answer",
+                                    ? "Next Question"
+                                    : "Submit Quiz",
                                 style: const TextStyle(
-                                  fontSize: 15,
-                                  color: Colors.white,
+                                  fontSize: 16,
+                                  color: Color(0xFFB7D46D),
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
@@ -277,70 +321,159 @@ class _LessonQuizPageState extends State<LessonQuizPage> {
   // ─────────────────────────────────────────
   Widget _buildOption(String key, String text) {
     final isSelected = _selectedAnswer == key;
+    final isCorrect = _answered && _correctAnswer == key;
+    final isWrong = _answered && isSelected && !isCorrect;
+
+    Color borderColor = Colors.grey.shade300;
+    Color bgColor = Colors.white;
+    Widget? trailingIcon;
+    Widget? leadingWidget;
+
+    if (_answered) {
+      if (isCorrect) {
+        borderColor = Colors.green;
+        bgColor = Colors.green.withOpacity(0.08);
+        trailingIcon = const Icon(
+          Icons.check_circle_outline,
+          color: Colors.green,
+          size: 22,
+        );
+        if (isSelected) {
+          leadingWidget = Container(
+            width: 8,
+            height: 8,
+            decoration: const BoxDecoration(
+              color: Colors.green,
+              shape: BoxShape.circle,
+            ),
+          );
+        }
+      } else if (isWrong) {
+        borderColor = Colors.red;
+        bgColor = Colors.red.withOpacity(0.08);
+        trailingIcon = const Icon(
+          Icons.cancel_outlined,
+          color: Colors.red,
+          size: 22,
+        );
+        leadingWidget = Container(
+          width: 8,
+          height: 8,
+          decoration: const BoxDecoration(
+            color: Colors.red,
+            shape: BoxShape.circle,
+          ),
+        );
+      }
+    } else if (isSelected) {
+      borderColor = const Color(0xFFB7D46D);
+      bgColor = const Color(0xFFB7D46D).withOpacity(0.1);
+      leadingWidget = Container(
+        width: 8,
+        height: 8,
+        decoration: const BoxDecoration(
+          color: Color(0xFFB7D46D),
+          shape: BoxShape.circle,
+        ),
+      );
+    }
 
     return GestureDetector(
       onTap: () => _selectAnswer(key),
       child: Container(
         width: double.infinity,
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        margin: const EdgeInsets.only(bottom: 12),
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         decoration: BoxDecoration(
-          color: isSelected
-              ? const Color(0xFFB7D46D).withOpacity(0.15)
-              : Colors.white,
-          borderRadius: BorderRadius.circular(10),
-          border: Border.all(
-            color: isSelected ? const Color(0xFFB7D46D) : Colors.grey.shade300,
-            width: isSelected ? 2 : 1,
-          ),
+          color: bgColor,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: borderColor, width: 1.5),
         ),
         child: Row(
           children: [
-            // Option letter circle
-            Container(
-              width: 30,
-              height: 30,
-              decoration: BoxDecoration(
-                color: isSelected
-                    ? const Color(0xFFB7D46D)
-                    : Colors.grey.shade100,
-                shape: BoxShape.circle,
-              ),
-              child: Center(
-                child: Text(
-                  key.toUpperCase(),
-                  style: TextStyle(
-                    fontWeight: FontWeight.bold,
-                    fontSize: 13,
-                    color: isSelected ? Colors.white : Colors.grey,
-                  ),
-                ),
-              ),
-            ),
-
+            SizedBox(width: 12, child: leadingWidget),
             const SizedBox(width: 12),
-
-            // Option text
             Expanded(
               child: Text(
                 text,
                 style: TextStyle(
-                  fontSize: 14,
+                  fontSize: 15,
                   color: Colors.black87,
-                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.normal,
+                  fontWeight: isSelected || isCorrect
+                      ? FontWeight.w500
+                      : FontWeight.normal,
                 ),
               ),
             ),
-
-            // Check icon when selected
-            if (isSelected)
-              const Icon(
-                Icons.check_circle,
-                color: Color(0xFFB7D46D),
-                size: 20,
-              ),
+            if (trailingIcon != null) trailingIcon,
           ],
         ),
+      ),
+    );
+  }
+
+  // ─────────────────────────────────────────
+  // FEEDBACK BOX
+  // ─────────────────────────────────────────
+  Widget _buildFeedbackBox(dynamic question) {
+    final isCorrect = _selectedAnswer == _correctAnswer;
+    final explanation =
+        question['explanation'] ??
+        (isCorrect
+            ? "Great job! That's the correct answer."
+            : "The correct answer has been highlighted in green above.");
+
+    return Container(
+      margin: const EdgeInsets.only(top: 16, bottom: 4),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: isCorrect
+            ? Colors.green.withOpacity(0.08)
+            : Colors.orange.withOpacity(0.08),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: isCorrect
+              ? Colors.green.withOpacity(0.3)
+              : Colors.orange.withOpacity(0.3),
+        ),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            isCorrect ? "✓" : "✗",
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: isCorrect ? Colors.green : Colors.orange,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  isCorrect ? "Correct!" : "Incorrect",
+                  style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 15,
+                    color: isCorrect ? Colors.green : Colors.orange,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  explanation,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    color: Colors.black87,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -365,9 +498,6 @@ class _LessonQuizPageState extends State<LessonQuizPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Result emoji
-              Text(passed ? "🎉" : "😅", style: const TextStyle(fontSize: 64)),
-
               const SizedBox(height: 16),
 
               Text(
@@ -415,8 +545,8 @@ class _LessonQuizPageState extends State<LessonQuizPage> {
 
               const SizedBox(height: 20),
 
-              // XP earned badge
-              if (_xpEarned > 0)
+              // ✅ XP earned — only shows on first attempt
+              if (_xpEarned > 0 && !_isRetry)
                 Container(
                   padding: const EdgeInsets.symmetric(
                     horizontal: 20,
@@ -425,9 +555,6 @@ class _LessonQuizPageState extends State<LessonQuizPage> {
                   decoration: BoxDecoration(
                     color: const Color(0xFFB7D46D).withOpacity(0.2),
                     borderRadius: BorderRadius.circular(20),
-                    border: Border.all(
-                      color: const Color(0xFFB7D46D).withOpacity(0.5),
-                    ),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -439,8 +566,32 @@ class _LessonQuizPageState extends State<LessonQuizPage> {
                         style: const TextStyle(
                           fontWeight: FontWeight.bold,
                           fontSize: 16,
-                          color: Colors.black87,
                         ),
+                      ),
+                    ],
+                  ),
+                ),
+
+              // ✅ Retry message — no XP on retry
+              if (_isRetry)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.grey.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: Colors.grey.shade300),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.info_outline, color: Colors.grey, size: 20),
+                      SizedBox(width: 8),
+                      Text(
+                        "No XP — already earned on first attempt",
+                        style: TextStyle(fontSize: 13, color: Colors.grey),
                       ),
                     ],
                   ),
@@ -485,10 +636,13 @@ class _LessonQuizPageState extends State<LessonQuizPage> {
                     setState(() {
                       _currentIndex = 0;
                       _selectedAnswer = null;
+                      _correctAnswer = null;
+                      _answered = false;
                       _score = 0;
                       _answers = {};
                       _quizFinished = false;
                       _xpEarned = 0;
+                      _isRetry = false;
                     });
                     _loadQuiz();
                   },

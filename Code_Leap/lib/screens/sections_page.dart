@@ -23,14 +23,6 @@ class _SectionsPageState extends State<SectionsPage> {
   List<dynamic> _lessons = [];
   bool _isLoading = true;
 
-  List<String> get defaultSections => [
-    "Introduction",
-    "Basics",
-    "Input & Output",
-    "Variables",
-    "Operators",
-  ];
-
   @override
   void initState() {
     super.initState();
@@ -42,8 +34,26 @@ class _SectionsPageState extends State<SectionsPage> {
     try {
       final course = await _authService.getCourseDetail(widget.courseId);
       if (course != null && mounted) {
+        final allLessons = course['lessons'] as List? ?? [];
+        final levelSections = widget.sections ?? [];
+
+        List<dynamic> filtered = [];
+
+        if (levelSections.isNotEmpty) {
+          // ✅ Only show lessons matching this level's section titles
+          filtered = allLessons.where((lesson) {
+            return levelSections.any(
+              (section) =>
+                  lesson['title'].toString().toLowerCase().trim() ==
+                  section.toString().toLowerCase().trim(),
+            );
+          }).toList();
+        } else {
+          filtered = allLessons;
+        }
+
         setState(() {
-          _lessons = course['lessons'] ?? [];
+          _lessons = filtered;
           _isLoading = false;
         });
       } else {
@@ -91,7 +101,7 @@ class _SectionsPageState extends State<SectionsPage> {
                   ],
                 ),
 
-                const SizedBox(height: 20),
+                const SizedBox(height: 10),
 
                 const Text(
                   "Sections inside this level",
@@ -103,7 +113,7 @@ class _SectionsPageState extends State<SectionsPage> {
                 // Progress summary
                 if (!_isLoading && _lessons.isNotEmpty) _buildProgressSummary(),
 
-                const SizedBox(height: 20),
+                const SizedBox(height: 16),
 
                 // LESSONS LIST
                 Expanded(
@@ -112,7 +122,7 @@ class _SectionsPageState extends State<SectionsPage> {
                           child: CircularProgressIndicator(color: Colors.white),
                         )
                       : _lessons.isEmpty
-                      ? _buildFallbackList()
+                      ? _buildEmptyState()
                       : RefreshIndicator(
                           onRefresh: _loadLessons,
                           child: ListView.builder(
@@ -143,11 +153,11 @@ class _SectionsPageState extends State<SectionsPage> {
     final progress = total > 0 ? completed / total : 0.0;
 
     return Container(
-      padding: const EdgeInsets.all(12),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       decoration: BoxDecoration(
         color: Colors.white.withOpacity(0.12),
-        borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: Colors.white.withOpacity(0.25)),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Colors.white.withOpacity(0.2)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -210,7 +220,7 @@ class _SectionsPageState extends State<SectionsPage> {
           color: isCompleted
               ? Colors.green.withOpacity(0.15)
               : Colors.white.withOpacity(0.12),
-          borderRadius: BorderRadius.circular(10),
+          borderRadius: BorderRadius.circular(12),
           border: Border.all(
             color: isCompleted
                 ? Colors.green.withOpacity(0.4)
@@ -219,7 +229,7 @@ class _SectionsPageState extends State<SectionsPage> {
         ),
         child: Row(
           children: [
-            // Icon — book or check
+            // Icon
             Icon(
               isCompleted ? Icons.check_circle : Icons.book,
               color: isCompleted ? Colors.greenAccent : Colors.white,
@@ -227,13 +237,13 @@ class _SectionsPageState extends State<SectionsPage> {
 
             const SizedBox(width: 12),
 
-            // Title and XP
+            // Title + XP
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    "Section ${index + 1}: ${lesson['title'] ?? 'Lesson ${index + 1}'}",
+                    "Section ${index + 1}: ${lesson['title']}",
                     style: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.w500,
@@ -254,7 +264,7 @@ class _SectionsPageState extends State<SectionsPage> {
                       if (isCompleted) ...[
                         const SizedBox(width: 8),
                         const Text(
-                          "✅ Done",
+                          "✓ Done",
                           style: TextStyle(
                             color: Colors.greenAccent,
                             fontSize: 11,
@@ -267,7 +277,6 @@ class _SectionsPageState extends State<SectionsPage> {
               ),
             ),
 
-            // Arrow
             const Icon(Icons.arrow_forward, color: Colors.white70),
           ],
         ),
@@ -275,37 +284,28 @@ class _SectionsPageState extends State<SectionsPage> {
     );
   }
 
-  // Fallback when API returns empty
-  Widget _buildFallbackList() {
-    return ListView.builder(
-      itemCount: defaultSections.length,
-      itemBuilder: (context, index) {
-        return Container(
-          margin: const EdgeInsets.only(bottom: 10),
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: Colors.white.withOpacity(0.12),
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(color: Colors.white.withOpacity(0.25)),
+  Widget _buildEmptyState() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Text("📭", style: TextStyle(fontSize: 48)),
+          const SizedBox(height: 16),
+          const Text(
+            "No lessons found for this level",
+            style: TextStyle(color: Colors.white70, fontSize: 16),
           ),
-          child: Row(
-            children: [
-              const Icon(Icons.book, color: Colors.white),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  "Section ${index + 1}: ${defaultSections[index]}",
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-              const Icon(Icons.arrow_forward, color: Colors.white70),
-            ],
+          const SizedBox(height: 8),
+          Text(
+            "Make sure lesson titles in Django\nmatch the sections in CourseData",
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Colors.white.withOpacity(0.5),
+              fontSize: 13,
+            ),
           ),
-        );
-      },
+        ],
+      ),
     );
   }
 }

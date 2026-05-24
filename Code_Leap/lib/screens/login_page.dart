@@ -96,7 +96,7 @@ class _LoginPageState extends State<LoginPage> {
                           fit: BoxFit.contain,
                         ),
                       ),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 6),
                       RichText(
                         text: const TextSpan(
                           style: TextStyle(

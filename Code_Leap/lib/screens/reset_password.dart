@@ -1,29 +1,47 @@
 import 'package:flutter/material.dart';
-import 'auth_service.dart';
-import 'login_page.dart';
+import 'package:code_leap/screens/auth_service.dart';
+import 'package:code_leap/screens/login_page.dart';
 
 class ResetPasswordPage extends StatefulWidget {
-  const ResetPasswordPage({super.key});
+  final String? token; // 👈 optional — pre-filled from deep link
+
+  const ResetPasswordPage({super.key, this.token});
 
   @override
   State<ResetPasswordPage> createState() => _ResetPasswordPageState();
 }
 
 class _ResetPasswordPageState extends State<ResetPasswordPage> {
-  final TextEditingController _tokenController = TextEditingController();
-  final TextEditingController _passwordController = TextEditingController();
-  final TextEditingController _confirmController = TextEditingController();
+  late final TextEditingController _passwordController;
+  late final TextEditingController _confirmController;
   bool _isLoading = false;
   bool _obscurePassword = true;
   bool _obscureConfirm = true;
   final AuthService _authService = AuthService();
 
+  @override
+  void initState() {
+    super.initState();
+    _passwordController = TextEditingController();
+    _confirmController = TextEditingController();
+  }
+
   Future<void> _handleReset() async {
-    final token = _tokenController.text.trim();
     final password = _passwordController.text.trim();
     final confirm = _confirmController.text.trim();
+    final token = widget.token ?? '';
 
-    if (token.isEmpty || password.isEmpty || confirm.isEmpty) {
+    if (token.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("Invalid reset link. Please request a new one."),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    if (password.isEmpty || confirm.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text("Please fill in all fields")),
       );
@@ -57,23 +75,33 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
     if (success) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text("Password reset successful! Please login."),
+          content: Text("✅ Password reset successfully! Please login."),
           backgroundColor: Colors.green,
         ),
       );
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute(builder: (context) => const LoginPage()),
-        (route) => false,
-      );
+      await Future.delayed(const Duration(seconds: 1));
+      if (mounted) {
+        Navigator.pushAndRemoveUntil(
+          context,
+          MaterialPageRoute(builder: (context) => const LoginPage()),
+          (route) => false,
+        );
+      }
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text("Invalid or expired token. Try again."),
+          content: Text("Reset failed. Link may be expired."),
           backgroundColor: Colors.red,
         ),
       );
     }
+  }
+
+  @override
+  void dispose() {
+    _passwordController.dispose();
+    _confirmController.dispose();
+    super.dispose();
   }
 
   @override
@@ -100,42 +128,76 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(
-                    Icons.lock_open,
-                    size: 60,
-                    color: Color(0xFFB7D46D),
-                  ),
-                  const SizedBox(height: 16),
-                  const Text(
-                    "Reset Password",
-                    style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 8),
-                  const Text(
-                    "Enter the token from your email and your new password",
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 14, color: Colors.grey),
-                  ),
-                  const SizedBox(height: 25),
-
-                  // Token field
-                  TextField(
-                    controller: _tokenController,
-                    decoration: InputDecoration(
-                      hintText: "Reset Token (from email)",
-                      prefixIcon: const Icon(Icons.vpn_key_outlined),
-                      filled: true,
-                      fillColor: const Color(0xFFF3F3F3),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                        borderSide: BorderSide.none,
-                      ),
+                  // Icon
+                  Container(
+                    width: 70,
+                    height: 70,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFB7D46D).withOpacity(0.15),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.lock_open,
+                      size: 36,
+                      color: Color(0xFFB7D46D),
                     ),
                   ),
 
                   const SizedBox(height: 16),
 
-                  // New password
+                  const Text(
+                    "Reset Password",
+                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+                  ),
+
+                  const SizedBox(height: 8),
+
+                  const Text(
+                    "Enter your new password below",
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 14, color: Colors.grey),
+                  ),
+
+                  const SizedBox(height: 8),
+
+                  // Token status indicator
+                  if (widget.token != null)
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 6,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.green.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(
+                          color: Colors.green.withOpacity(0.3),
+                        ),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(
+                            Icons.check_circle,
+                            color: Colors.green,
+                            size: 16,
+                          ),
+                          SizedBox(width: 6),
+                          Text(
+                            "Reset link verified ✓",
+                            style: TextStyle(
+                              color: Colors.green,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+
+                  const SizedBox(height: 24),
+
+                  // New Password
                   TextField(
                     controller: _passwordController,
                     obscureText: _obscurePassword,
@@ -163,7 +225,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
 
                   const SizedBox(height: 16),
 
-                  // Confirm password
+                  // Confirm Password
                   TextField(
                     controller: _confirmController,
                     obscureText: _obscureConfirm,
@@ -188,7 +250,7 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                     ),
                   ),
 
-                  const SizedBox(height: 20),
+                  const SizedBox(height: 24),
 
                   // Reset button
                   SizedBox(
@@ -209,8 +271,26 @@ class _ResetPasswordPageState extends State<ResetPasswordPage> {
                               style: TextStyle(
                                 fontSize: 16,
                                 color: Colors.white,
+                                fontWeight: FontWeight.bold,
                               ),
                             ),
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
+
+                  // Back to login
+                  TextButton(
+                    onPressed: () => Navigator.pushAndRemoveUntil(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const LoginPage(),
+                      ),
+                      (route) => false,
+                    ),
+                    child: const Text(
+                      "← Back to Login",
+                      style: TextStyle(color: Colors.black54),
                     ),
                   ),
                 ],

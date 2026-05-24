@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:code_leap/screens/home_page.dart';
+import 'package:code_leap/screens/welcomepage.dart';
 import 'package:code_leap/screens/auth_service.dart'; // 👈 adjust path if needed
 
 class RegisterPage extends StatefulWidget {
@@ -97,9 +97,10 @@ class _RegisterPageState extends State<RegisterPage> {
 
       await Future.delayed(const Duration(seconds: 1));
 
-      Navigator.pushReplacement(
+      Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(builder: (context) => HomePage(username: username)),
+        MaterialPageRoute(builder: (context) => const WelcomePage()),
+        (route) => false,
       );
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -149,7 +150,7 @@ class _RegisterPageState extends State<RegisterPage> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Image.asset("assets/logo.png", height: 60, width: 60),
-                      const SizedBox(width: 12),
+                      const SizedBox(width: 6),
                       RichText(
                         text: const TextSpan(
                           style: TextStyle(

@@ -16,9 +16,9 @@ class _PreferencePageState extends State<PreferencePage> {
   // Maps language name to emoji icon
   final Map<String, String> _languageIcons = {
     'Python': '🐍',
-    'Java': '☕',
-    'C': '⚙️',
-    'C++': '🔧',
+    'Java': '⚡️',
+    'C': '🌪️',
+    'C++': '🤖',
     'Advanced Java': '☕',
   };
 
@@ -203,7 +203,7 @@ class _PreferencePageState extends State<PreferencePage> {
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   const Text(
-                                    "Nice choice 👏",
+                                    "Nice choice",
                                     style: TextStyle(
                                       fontSize: 16,
                                       fontWeight: FontWeight.bold,

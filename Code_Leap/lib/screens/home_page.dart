@@ -5,6 +5,7 @@ import 'package:code_leap/screens/preference_page.dart';
 import 'package:code_leap/screens/quiz_screen.dart';
 import 'package:code_leap/screens/profile_page.dart';
 import 'package:code_leap/screens/achievements_page.dart';
+import 'package:code_leap/screens/daily_reminder_page.dart';
 
 class HomePage extends StatefulWidget {
   final String username;
@@ -144,14 +145,6 @@ class _HomePageState extends State<HomePage> {
                       const SizedBox(height: 20),
                       _buildProgressCard(),
                       const SizedBox(height: 20),
-                      const Text(
-                        "Learning Hub",
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
                       const SizedBox(height: 10),
                       Expanded(child: _buildFeatureList()),
                     ],
@@ -166,7 +159,7 @@ class _HomePageState extends State<HomePage> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        // 👇 Logo image — taps to ProfilePage
+        // Logo
         GestureDetector(
           onTap: () {
             Navigator.push(
@@ -179,45 +172,19 @@ class _HomePageState extends State<HomePage> {
             height: 55,
             width: 55,
             fit: BoxFit.contain,
-            errorBuilder: (context, error, stackTrace) =>
-                const Icon(Icons.account_circle, size: 55, color: Colors.white),
+            errorBuilder: (context, error, stackTrace) => Container(
+              width: 55,
+              height: 55,
+              decoration: BoxDecoration(
+                color: const Color(0xFFB7D46D),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Icon(Icons.code, color: Colors.white, size: 28),
+            ),
           ),
         ),
 
-        const SizedBox(width: 10),
-
-        // Username + level badge
-        Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              _username,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: Colors.black,
-              ),
-            ),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
-              decoration: BoxDecoration(
-                color: _levelColor.withOpacity(0.2),
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Text(
-                _level.toUpperCase(),
-                style: TextStyle(
-                  fontSize: 10,
-                  fontWeight: FontWeight.bold,
-                  color: _levelColor,
-                ),
-              ),
-            ),
-          ],
-        ),
-
-        const Spacer(),
-
+        const Spacer(), // 👈 pushes streak and logout to the right
         // 🔥 Streak badge
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
@@ -247,7 +214,7 @@ class _HomePageState extends State<HomePage> {
 
         const SizedBox(width: 10),
 
-        // Logout button
+        // Logout — right corner
         ElevatedButton(
           onPressed: _handleLogout,
           style: ElevatedButton.styleFrom(
@@ -272,7 +239,7 @@ class _HomePageState extends State<HomePage> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          "Welcome, $_username! 👋",
+          "Welcome, $_username! ",
           style: const TextStyle(
             fontSize: 24,
             fontWeight: FontWeight.bold,
@@ -439,11 +406,10 @@ class _HomePageState extends State<HomePage> {
           title: "Daily Reminder",
           subtitle: "Set your learning schedule",
           iconColor: Colors.purple,
-          onTap: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text("Reminders coming soon!")),
-            );
-          },
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const DailyReminderPage()),
+          ),
         ),
       ],
     );

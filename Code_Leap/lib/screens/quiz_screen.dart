@@ -438,7 +438,6 @@ class _QuizScreenState extends State<QuizScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(passed ? "🎉" : "😅", style: const TextStyle(fontSize: 64)),
               const SizedBox(height: 16),
               Text(
                 passed ? "Great Job!" : "Keep Practicing!",
