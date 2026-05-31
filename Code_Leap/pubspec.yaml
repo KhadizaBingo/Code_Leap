@@ -8,18 +8,28 @@ environment:
   sdk: ^3.10.0-290.4.beta
 
 dependencies:
+  shared_preferences: ^2.2.2
   app_links: ^6.0.0
   flutter_local_notifications: ^17.0.0
-  flutter_timezone: ^1.0.8
+  flutter_timezone: ^3.0.0
+  timezone: ^0.9.4
   flutter:
     sdk: flutter
   cupertino_icons: ^1.0.8
   http: ^1.2.0                          # 👈 added
   flutter_secure_storage: ^9.0.0        # 👈 added
+  flutter_native_splash: ^2.4.7
 
 dev_dependencies:
   flutter_test:
     sdk: flutter
+  flutter_launcher_icons: ^0.13.1
+
+flutter_launcher_icons:
+  android: true
+  ios: true
+  image_path: "assets/logo.png"
+  min_sdk_android: 21
   flutter_native_splash: ^2.4.7
   flutter_lints: ^6.0.0
 
@@ -32,9 +42,9 @@ flutter_native_splash:
   ios: true
 
   # Move branding a little bit upward
-  branding_bottom_padding: 80
-  branding_bottom_padding_ios: 70
-  branding_bottom_padding_android: 40
+  
+  branding_bottom_padding_ios: 40
+  branding_bottom_padding_android: 20
 
   android_12:
     color: "#FFFFFF"

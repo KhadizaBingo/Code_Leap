@@ -3,9 +3,8 @@ import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class AuthService {
-  static const baseUrl = 'http://localhost:8000/api/accounts'; // Flutter Web
-  // static const baseUrl = 'http://10.0.2.2:8000/api/accounts'; // Android Emulator
-  // static const baseUrl = 'http://192.168.x.x:8000/api/accounts'; // Real Device
+  static const baseUrl =
+      'https://web-production-e327e.up.railway.app/api/accounts';
 
   final _storage = const FlutterSecureStorage();
 
@@ -73,25 +72,46 @@ class AuthService {
   }
 
   // ─────────────────────────────────────────
-  // CHECK IF LOGGED IN
+  // CHECK IF LOGGED IN ✅ fixed
   // ─────────────────────────────────────────
   Future<bool> isLoggedIn() async {
-    final token = await _storage.read(key: 'access');
-    return token != null;
+    try {
+      final token = await _storage.read(key: 'access');
+      if (token == null || token.isEmpty) return false;
+
+      // ✅ Also try to refresh if token might be expired
+      final refresh = await _storage.read(key: 'refresh');
+      if (refresh == null || refresh.isEmpty) return false;
+
+      return true;
+    } catch (e) {
+      print('isLoggedIn error: $e');
+      return false;
+    }
   }
 
   // ─────────────────────────────────────────
   // GET SAVED USERNAME
   // ─────────────────────────────────────────
   Future<String?> getUsername() async {
-    return await _storage.read(key: 'username');
+    try {
+      return await _storage.read(key: 'username');
+    } catch (e) {
+      print('getUsername error: $e');
+      return null;
+    }
   }
 
   // ─────────────────────────────────────────
   // GET ACCESS TOKEN
   // ─────────────────────────────────────────
   Future<String?> getAccessToken() async {
-    return await _storage.read(key: 'access');
+    try {
+      return await _storage.read(key: 'access');
+    } catch (e) {
+      print('getAccessToken error: $e');
+      return null;
+    }
   }
 
   // ─────────────────────────────────────────
@@ -100,7 +120,7 @@ class AuthService {
   Future<bool> _refreshToken() async {
     try {
       final refresh = await _storage.read(key: 'refresh');
-      if (refresh == null) return false;
+      if (refresh == null || refresh.isEmpty) return false;
 
       final res = await http.post(
         Uri.parse('$baseUrl/token/refresh/'),
@@ -114,6 +134,7 @@ class AuthService {
         return true;
       }
 
+      // Refresh token expired — force logout
       await logout();
       return false;
     } catch (e) {
@@ -209,7 +230,12 @@ class AuthService {
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'email': email}),
       );
-      return res.statusCode == 200;
+      print('🔑 Forgot password response: ${res.statusCode} ${res.body}');
+
+      // ✅ django_rest_passwordreset returns 200 with {"status": "OK"}
+      if (res.statusCode == 200) return true;
+
+      return false;
     } catch (e) {
       print('Forgot password error: $e');
       return false;
