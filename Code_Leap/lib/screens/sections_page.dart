@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:code_leap/screens/auth_service.dart';
 import 'package:code_leap/screens/lesson_page.dart';
+import 'package:code_leap/screens/home_page.dart';
 
 class SectionsPage extends StatefulWidget {
   final String level;
@@ -23,10 +24,20 @@ class _SectionsPageState extends State<SectionsPage> {
   List<dynamic> _lessons = [];
   bool _isLoading = true;
 
+  String username = "";
+
   @override
   void initState() {
     super.initState();
     _loadLessons();
+
+    AuthService().getUsername().then((value) {
+      if (mounted) {
+        setState(() {
+          username = value ?? "";
+        });
+      }
+    });
   }
 
   Future<void> _loadLessons() async {
@@ -40,7 +51,6 @@ class _SectionsPageState extends State<SectionsPage> {
         List<dynamic> filtered = [];
 
         if (levelSections.isNotEmpty) {
-          // ✅ Only show lessons matching this level's section titles
           filtered = allLessons.where((lesson) {
             return levelSections.any(
               (section) =>
@@ -83,13 +93,15 @@ class _SectionsPageState extends State<SectionsPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // TOP BAR
+                // ✅ TOP BAR (FIXED - ORIGINAL STYLE)
                 Row(
                   children: [
                     IconButton(
                       onPressed: () => Navigator.pop(context),
                       icon: const Icon(Icons.arrow_back, color: Colors.white),
                     ),
+
+                    // TITLE (KEEP ORIGINAL STYLE - LEFT SIDE)
                     Text(
                       widget.level,
                       style: const TextStyle(
@@ -97,6 +109,23 @@ class _SectionsPageState extends State<SectionsPage> {
                         fontWeight: FontWeight.bold,
                         color: Colors.white,
                       ),
+                    ),
+
+                    const Spacer(),
+
+                    // HOME BUTTON (TOP RIGHT)
+                    IconButton(
+                      onPressed: () {
+                        Navigator.pushAndRemoveUntil(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) =>
+                                HomePage(username: username),
+                          ),
+                          (route) => false,
+                        );
+                      },
+                      icon: const Icon(Icons.home, color: Colors.white),
                     ),
                   ],
                 ),
@@ -110,34 +139,34 @@ class _SectionsPageState extends State<SectionsPage> {
 
                 const SizedBox(height: 10),
 
-                // Progress summary
-                if (!_isLoading && _lessons.isNotEmpty) _buildProgressSummary(),
+                if (!_isLoading && _lessons.isNotEmpty)
+                  _buildProgressSummary(),
 
                 const SizedBox(height: 16),
 
-                // LESSONS LIST
                 Expanded(
                   child: _isLoading
                       ? const Center(
                           child: CircularProgressIndicator(color: Colors.white),
                         )
                       : _lessons.isEmpty
-                      ? _buildEmptyState()
-                      : RefreshIndicator(
-                          onRefresh: _loadLessons,
-                          child: ListView.builder(
-                            itemCount: _lessons.length,
-                            itemBuilder: (context, index) {
-                              final lesson = _lessons[index];
-                              final isCompleted = lesson['completed'] == true;
-                              return _buildLessonTile(
-                                index: index,
-                                lesson: lesson,
-                                isCompleted: isCompleted,
-                              );
-                            },
-                          ),
-                        ),
+                          ? _buildEmptyState()
+                          : RefreshIndicator(
+                              onRefresh: _loadLessons,
+                              child: ListView.builder(
+                                itemCount: _lessons.length,
+                                itemBuilder: (context, index) {
+                                  final lesson = _lessons[index];
+                                  final isCompleted =
+                                      lesson['completed'] == true;
+                                  return _buildLessonTile(
+                                    index: index,
+                                    lesson: lesson,
+                                    isCompleted: isCompleted,
+                                  );
+                                },
+                              ),
+                            ),
                 ),
               ],
             ),
@@ -148,7 +177,8 @@ class _SectionsPageState extends State<SectionsPage> {
   }
 
   Widget _buildProgressSummary() {
-    final completed = _lessons.where((l) => l['completed'] == true).length;
+    final completed =
+        _lessons.where((l) => l['completed'] == true).length;
     final total = _lessons.length;
     final progress = total > 0 ? completed / total : 0.0;
 
@@ -229,15 +259,11 @@ class _SectionsPageState extends State<SectionsPage> {
         ),
         child: Row(
           children: [
-            // Icon
             Icon(
               isCompleted ? Icons.check_circle : Icons.book,
               color: isCompleted ? Colors.greenAccent : Colors.white,
             ),
-
             const SizedBox(width: 12),
-
-            // Title + XP
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -252,7 +278,8 @@ class _SectionsPageState extends State<SectionsPage> {
                   const SizedBox(height: 4),
                   Row(
                     children: [
-                      const Icon(Icons.star, color: Colors.amber, size: 12),
+                      const Icon(Icons.star,
+                          color: Colors.amber, size: 12),
                       const SizedBox(width: 4),
                       Text(
                         "+${lesson['xp_reward'] ?? 10} XP",
@@ -276,7 +303,6 @@ class _SectionsPageState extends State<SectionsPage> {
                 ],
               ),
             ),
-
             const Icon(Icons.arrow_forward, color: Colors.white70),
           ],
         ),

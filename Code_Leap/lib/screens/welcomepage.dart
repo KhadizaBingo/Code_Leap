@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:code_leap/screens/auth_service.dart';
 import 'package:code_leap/screens/questionpage1.dart';
 
 class WelcomePage extends StatelessWidget {

@@ -5,12 +5,12 @@ import 'package:code_leap/screens/auth_service.dart';
 
 class LanguageLevelPage extends StatefulWidget {
   final String languageName;
-  final int courseId; // 👈 add this
+  final int courseId;
 
   const LanguageLevelPage({
     super.key,
     required this.languageName,
-    required this.courseId, // 👈 add this
+    required this.courseId,
   });
 
   @override
@@ -46,7 +46,6 @@ class _LanguageLevelPageState extends State<LanguageLevelPage> {
 
   @override
   Widget build(BuildContext context) {
-    // Fallback to local data if API fails
     final List<Map<String, dynamic>> levels =
         CourseData.data[widget.languageName] ?? [];
 
@@ -78,6 +77,18 @@ class _LanguageLevelPageState extends State<LanguageLevelPage> {
                       style: const TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.bold,
+                        color: Colors.white,
+                      ),
+                    ),
+
+                    // 🏠 HOME BUTTON (ADDED)
+                    const Spacer(),
+                    IconButton(
+                      onPressed: () {
+                        Navigator.popUntil(context, (route) => route.isFirst);
+                      },
+                      icon: const Icon(
+                        Icons.home,
                         color: Colors.white,
                       ),
                     ),
@@ -146,7 +157,6 @@ class _LanguageLevelPageState extends State<LanguageLevelPage> {
                   ),
                 ),
 
-              // Loading indicator
               if (_isLoading)
                 const Padding(
                   padding: EdgeInsets.all(16),
@@ -155,7 +165,6 @@ class _LanguageLevelPageState extends State<LanguageLevelPage> {
                   ),
                 ),
 
-              // Levels list
               Expanded(
                 child: ListView.builder(
                   padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -175,7 +184,8 @@ class _LanguageLevelPageState extends State<LanguageLevelPage> {
 
   Widget _buildLevelTile(BuildContext context, Map<String, dynamic> levelData) {
     final String levelName = levelData['name'];
-    final List<String> sections = List<String>.from(levelData['sections']);
+    final List<String> sections =
+        List<String>.from(levelData['sections']);
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -186,8 +196,8 @@ class _LanguageLevelPageState extends State<LanguageLevelPage> {
             MaterialPageRoute(
               builder: (context) => SectionsPage(
                 level: levelName,
-                courseId: widget.courseId, // 👈 pass courseId from Django
-                sections: sections, // 👈 keep as fallback
+                courseId: widget.courseId,
+                sections: sections,
               ),
             ),
           );
@@ -202,7 +212,6 @@ class _LanguageLevelPageState extends State<LanguageLevelPage> {
           ),
           child: Row(
             children: [
-              // Level icon based on index
               Container(
                 padding: const EdgeInsets.all(8),
                 decoration: BoxDecoration(
@@ -215,39 +224,30 @@ class _LanguageLevelPageState extends State<LanguageLevelPage> {
                   size: 24,
                 ),
               ),
-
               const SizedBox(width: 16),
-
               Expanded(
-                child: Hero(
-                  tag: 'level_title_$levelName',
-                  child: Material(
-                    color: Colors.transparent,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          levelName,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 18,
-                            fontWeight: FontWeight.bold,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          "${sections.length} sections",
-                          style: const TextStyle(
-                            color: Colors.white70,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      levelName,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 4),
+                    Text(
+                      "${sections.length} sections",
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-
               const Icon(Icons.chevron_right, color: Colors.white70),
             ],
           ),

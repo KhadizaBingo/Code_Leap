@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:code_leap/screens/auth_service.dart';
-import 'package:code_leap/screens/home_page.dart';
+import 'package:code_leap/screens/preference_page.dart';
 
 class Question3Page extends StatefulWidget {
   final String answer1;
@@ -23,13 +23,10 @@ class _Question3PageState extends State<Question3Page> {
   Future<void> _finish() async {
     setState(() => _isLoading = true);
 
-    final authService = AuthService();
-    final username = await authService.getUsername() ?? 'User';
-
     if (mounted) {
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(builder: (context) => HomePage(username: username)),
+        MaterialPageRoute(builder: (context) => const PreferencePage()),
         (route) => false,
       );
     }

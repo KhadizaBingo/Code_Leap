@@ -39,7 +39,7 @@ class _Question1PageState extends State<Question1Page> {
                 Row(
                   children: [
                     const Text(
-                      "Question 1 of 3",
+                      "Question 1 of 4",
                       style: TextStyle(color: Colors.grey),
                     ),
                     const Spacer(),

@@ -1,5 +1,13 @@
 class CourseData {
   static Map<String, List<Map<String, dynamic>>> data = {
+    // 🏠 HOME (ADDED FOR NAVIGATION SUPPORT)
+    'Home': [
+      {
+        'name': 'Home',
+        'sections': ['Dashboard'],
+      },
+    ],
+
     // 🐍 PYTHON
     'Python': [
       {

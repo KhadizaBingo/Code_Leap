@@ -41,6 +41,15 @@ class CoursePage extends StatelessWidget {
                       fontWeight: FontWeight.bold,
                     ),
                   ),
+
+                  // 🏠 HOME BUTTON (ADDED)
+                  const Spacer(),
+                  IconButton(
+                    onPressed: () {
+                      Navigator.popUntil(context, (route) => route.isFirst);
+                    },
+                    icon: const Icon(Icons.home),
+                  ),
                 ],
               ),
             ),

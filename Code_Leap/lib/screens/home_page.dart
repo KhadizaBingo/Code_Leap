@@ -1,3 +1,4 @@
+import 'package:code_leap/screens/learning_page.dart';
 import 'package:flutter/material.dart';
 import 'package:code_leap/screens/login_page.dart';
 import 'package:code_leap/screens/auth_service.dart';
@@ -361,14 +362,31 @@ class _HomePageState extends State<HomePage> {
     return ListView(
       physics: const BouncingScrollPhysics(),
       children: [
+
+      // ▶️ Continue Learning (NEW FIRST BUTTON)
+      FeatureTile(
+        icon: Icons.play_circle_fill,
+        title: "Resume Learning",
+        subtitle: "Resume where you left off",
+        iconColor: Colors.red,
+        onTap: () {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text("Resume feature coming soon 🚀"),
+            ),
+          );
+        },
+      ),
+
+
         FeatureTile(
           icon: Icons.menu_book,
           title: "Start Learning",
-          subtitle: "Choose your language preference",
+          subtitle: "Choose your language ",
           iconColor: Colors.green,
           onTap: () => Navigator.push(
             context,
-            MaterialPageRoute(builder: (context) => const PreferencePage()),
+            MaterialPageRoute(builder: (context) => const LearningPage()),
           ).then((_) => _loadUserData()),
         ),
         FeatureTile(
@@ -391,7 +409,7 @@ class _HomePageState extends State<HomePage> {
             MaterialPageRoute(builder: (context) => const AchievementsPage()),
           ).then((_) => _loadUserData()),
         ),
-        FeatureTile(
+       /* FeatureTile(
           icon: Icons.person,
           title: "My Profile",
           subtitle: "View your stats and progress",
@@ -400,7 +418,7 @@ class _HomePageState extends State<HomePage> {
             context,
             MaterialPageRoute(builder: (context) => const ProfilePage()),
           ).then((_) => _loadUserData()),
-        ),
+        ),*/
         FeatureTile(
           icon: Icons.access_time,
           title: "Daily Reminder",

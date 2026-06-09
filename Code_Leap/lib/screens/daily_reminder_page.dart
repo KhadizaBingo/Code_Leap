@@ -247,7 +247,7 @@ class _DailyReminderPageState extends State<DailyReminderPage> {
                                     onChanged: (val) {
                                       setState(() => _reminderEnabled = val);
                                     },
-                                    activeColor: const Color(0xFFB7D46D),
+                                    activeThumbColor: const Color(0xFFB7D46D),
                                     activeTrackColor: const Color(
                                       0xFFB7D46D,
                                     ).withOpacity(0.3),

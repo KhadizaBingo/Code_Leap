@@ -96,6 +96,8 @@ class _RegisterPageState extends State<RegisterPage> {
       );
 
       await Future.delayed(const Duration(seconds: 1));
+      
+
 
       Navigator.pushAndRemoveUntil(
         context,
