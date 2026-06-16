@@ -43,16 +43,17 @@ class _Question1PageState extends State<Question1Page> {
                       style: TextStyle(color: Colors.grey),
                     ),
                     const Spacer(),
+
                     // Progress dots
                     Row(
-                      children: List.generate(3, (i) {
+                      children: List.generate(4, (i) {
                         return Container(
                           margin: const EdgeInsets.only(left: 4),
                           width: 10,
                           height: 10,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: i == 0
+                            color: i < 1
                                 ? const Color(0xFFB7D46D)
                                 : Colors.grey.shade300,
                           ),
@@ -68,7 +69,7 @@ class _Question1PageState extends State<Question1Page> {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(4),
                   child: LinearProgressIndicator(
-                    value: 1 / 3,
+                    value: 1 / 4,
                     backgroundColor: Colors.grey.shade200,
                     color: const Color(0xFFB7D46D),
                     minHeight: 5,
@@ -107,9 +108,8 @@ class _Question1PageState extends State<Question1Page> {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (context) => Question2Page(
-                                  answer1: selected!, // 👈 pass answer
-                                ),
+                                builder: (context) =>
+                                    Question2Page(answer1: selected!),
                               ),
                             );
                           },
@@ -140,6 +140,7 @@ class _Question1PageState extends State<Question1Page> {
 
   Widget option(String text) {
     bool isSelected = selected == text;
+
     return GestureDetector(
       onTap: () => setState(() => selected = text),
       child: Container(

@@ -41,19 +41,19 @@ class _Question2PageState extends State<Question2Page> {
                 Row(
                   children: [
                     const Text(
-                      "Question 2 of 3",
+                      "Question 2 of 4",
                       style: TextStyle(color: Colors.grey),
                     ),
                     const Spacer(),
                     Row(
-                      children: List.generate(3, (i) {
+                      children: List.generate(4, (i) {
                         return Container(
                           margin: const EdgeInsets.only(left: 4),
                           width: 10,
                           height: 10,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: i <= 1
+                            color: i < 2
                                 ? const Color(0xFFB7D46D)
                                 : Colors.grey.shade300,
                           ),
@@ -68,7 +68,7 @@ class _Question2PageState extends State<Question2Page> {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(4),
                   child: LinearProgressIndicator(
-                    value: 2 / 3,
+                    value: 2 / 4,
                     backgroundColor: Colors.grey.shade200,
                     color: const Color(0xFFB7D46D),
                     minHeight: 5,
@@ -142,6 +142,7 @@ class _Question2PageState extends State<Question2Page> {
 
   Widget option(String text) {
     bool isSelected = selected == text;
+
     return GestureDetector(
       onTap: () => setState(() => selected = text),
       child: Container(

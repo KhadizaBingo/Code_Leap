@@ -1,8 +1,12 @@
+import 'dart:convert';
+
 import 'package:code_leap/screens/learning_page.dart';
+import 'package:code_leap/screens/resume_page.dart';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:code_leap/screens/login_page.dart';
 import 'package:code_leap/screens/auth_service.dart';
-import 'package:code_leap/screens/preference_page.dart';
 import 'package:code_leap/screens/quiz_screen.dart';
 import 'package:code_leap/screens/profile_page.dart';
 import 'package:code_leap/screens/achievements_page.dart';
@@ -10,8 +14,13 @@ import 'package:code_leap/screens/daily_reminder_page.dart';
 
 class HomePage extends StatefulWidget {
   final String username;
+  final String? recommendedLanguage; // ✅ Added
 
-  const HomePage({super.key, required this.username});
+  const HomePage({
+    super.key,
+    required this.username,
+    this.recommendedLanguage, // ✅ Added
+  });
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -19,6 +28,7 @@ class HomePage extends StatefulWidget {
 
 class _HomePageState extends State<HomePage> {
   final AuthService _authService = AuthService();
+  final FlutterSecureStorage _storage = const FlutterSecureStorage();
 
   String _username = '';
   String _level = 'beginner';
@@ -66,6 +76,50 @@ class _HomePageState extends State<HomePage> {
           _isLoading = false;
         });
       }
+    }
+  }
+
+  Future<bool> _refreshToken() async {
+    try {
+      final refresh = await _storage.read(key: 'refresh');
+      if (refresh == null || refresh.isEmpty) return false;
+
+      final res = await http.post(
+        Uri.parse('${AuthService.baseUrl}/token/refresh/'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'refresh': refresh}),
+      );
+
+      if (res.statusCode == 200) {
+        final data = jsonDecode(res.body);
+        await _storage.write(key: 'access', value: data['access']);
+        return true;
+      }
+
+      await _authService.logout();
+      return false;
+    } catch (e) {
+      print('Refresh token error: $e');
+      return false;
+    }
+  }
+
+  Future<Map?> getResumeData() async {
+    try {
+      final token = await _storage.read(key: 'access');
+      final res = await http.get(
+        Uri.parse('${AuthService.baseUrl}/resume/'),
+        headers: {'Authorization': 'Bearer $token'},
+      );
+      if (res.statusCode == 200) return jsonDecode(res.body);
+      if (res.statusCode == 401) {
+        final refreshed = await _refreshToken();
+        if (refreshed) return getResumeData();
+      }
+      return null;
+    } catch (e) {
+      print('Get resume data error: $e');
+      return null;
     }
   }
 
@@ -160,7 +214,6 @@ class _HomePageState extends State<HomePage> {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        // Logo
         GestureDetector(
           onTap: () {
             Navigator.push(
@@ -185,8 +238,8 @@ class _HomePageState extends State<HomePage> {
           ),
         ),
 
-        const Spacer(), // 👈 pushes streak and logout to the right
-        // 🔥 Streak badge
+        const Spacer(),
+
         Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
           decoration: BoxDecoration(
@@ -215,7 +268,6 @@ class _HomePageState extends State<HomePage> {
 
         const SizedBox(width: 10),
 
-        // Logout — right corner
         ElevatedButton(
           onPressed: _handleLogout,
           style: ElevatedButton.styleFrom(
@@ -362,23 +414,19 @@ class _HomePageState extends State<HomePage> {
     return ListView(
       physics: const BouncingScrollPhysics(),
       children: [
+        // ▶️ Resume Learning
+        FeatureTile(
+          icon: Icons.play_circle_fill,
+          title: "Resume Learning",
+          subtitle: "Resume where you left off",
+          iconColor: Colors.red,
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (context) => const ResumePage()),
+          ).then((_) => _loadUserData()),
+        ),
 
-      // ▶️ Continue Learning (NEW FIRST BUTTON)
-      FeatureTile(
-        icon: Icons.play_circle_fill,
-        title: "Resume Learning",
-        subtitle: "Resume where you left off",
-        iconColor: Colors.red,
-        onTap: () {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(
-              content: Text("Resume feature coming soon 🚀"),
-            ),
-          );
-        },
-      ),
-
-
+        // ✅ Start Learning — forwards recommendedLanguage
         FeatureTile(
           icon: Icons.menu_book,
           title: "Start Learning",
@@ -386,9 +434,14 @@ class _HomePageState extends State<HomePage> {
           iconColor: Colors.green,
           onTap: () => Navigator.push(
             context,
-            MaterialPageRoute(builder: (context) => const LearningPage()),
+            MaterialPageRoute(
+              builder: (context) => LearningPage(
+                recommendedLanguage: widget.recommendedLanguage, // ✅ forwarded
+              ),
+            ),
           ).then((_) => _loadUserData()),
         ),
+
         FeatureTile(
           icon: Icons.flash_on,
           title: "Quick Quiz",
@@ -409,16 +462,6 @@ class _HomePageState extends State<HomePage> {
             MaterialPageRoute(builder: (context) => const AchievementsPage()),
           ).then((_) => _loadUserData()),
         ),
-       /* FeatureTile(
-          icon: Icons.person,
-          title: "My Profile",
-          subtitle: "View your stats and progress",
-          iconColor: Colors.teal,
-          onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(builder: (context) => const ProfilePage()),
-          ).then((_) => _loadUserData()),
-        ),*/
         FeatureTile(
           icon: Icons.access_time,
           title: "Daily Reminder",

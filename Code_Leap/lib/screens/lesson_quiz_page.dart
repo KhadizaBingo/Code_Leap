@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:code_leap/screens/auth_service.dart';
+import 'package:code_leap/screens/code_practice_page.dart';
 
 class LessonQuizPage extends StatefulWidget {
   final int lessonId;
@@ -39,6 +40,56 @@ class _LessonQuizPageState extends State<LessonQuizPage> {
     _loadQuiz();
   }
 
+  // ─────────────────────────────────────────
+  // DETECT LANGUAGE FROM LESSON TITLE
+  // ─────────────────────────────────────────
+  String _detectLanguage() {
+    final title = widget.lessonTitle.toLowerCase();
+
+    // C++ — check BEFORE C to avoid false match
+    if (title.contains('c++') ||
+        title.contains('vector') ||
+        title.contains('template') ||
+        title.contains('stl') ||
+        title.contains('polymorphism') ||
+        title.contains('constructor') ||
+        title.contains('encapsulation') ||
+        title.contains('input output') && !title.contains('c program')) {
+      return 'cpp';
+    }
+
+    // Java
+    if (title.contains('java') ||
+        title.contains('syntax') ||
+        title.contains('data type') ||
+        title.contains('collections') ||
+        title.contains('threads') ||
+        title.contains('exception handling') ||
+        title.contains('file handling')) {
+      return 'java';
+    }
+
+    // C — check AFTER C++
+    if (title.contains('pointer') ||
+        title.contains('memory address') ||
+        title.contains('pointer arithmetic') ||
+        title.contains('arrays & pointers') ||
+        title.contains('structure of c') ||
+        title.contains('introduction to c') ||
+        title.contains('functions in c') ||
+        title.contains('function types') ||
+        title.contains('if else') ||
+        title.contains('switch case') ||
+        title.contains('loops') ||
+        title.contains('break & continue') ||
+        title.contains('scope')) {
+      return 'c';
+    }
+
+    // Python (default for all other lessons)
+    return 'python';
+  }
+
   Future<void> _loadQuiz() async {
     setState(() => _isLoading = true);
     try {
@@ -64,7 +115,6 @@ class _LessonQuizPageState extends State<LessonQuizPage> {
       if (result != null && mounted) {
         setState(() {
           _score = result['correct'] ?? 0;
-          // ✅ Only show XP if not a retry
           _xpEarned = result['xp_earned'] ?? 0;
           _isRetry = result['is_retry'] ?? false;
           _quizFinished = true;
@@ -114,6 +164,18 @@ class _LessonQuizPageState extends State<LessonQuizPage> {
     }
   }
 
+  void _openCodePractice() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => CodePracticePage(
+          language: _detectLanguage(),
+          lessonTitle: widget.lessonTitle,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -146,11 +208,21 @@ class _LessonQuizPageState extends State<LessonQuizPage> {
   // TOP BAR
   // ─────────────────────────────────────────
   Widget _buildTopBar() {
+    final lang = _detectLanguage();
+    final Map<String, String> icons = {
+      'python': '🐍',
+      'java': '☕',
+      'c': '⚙️',
+      'cpp': '🔧',
+    };
+    final icon = icons[lang] ?? '💻';
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
+          // Language icon
           Container(
             width: 36,
             height: 36,
@@ -158,10 +230,39 @@ class _LessonQuizPageState extends State<LessonQuizPage> {
               color: const Color(0xFFB7D46D),
               borderRadius: BorderRadius.circular(8),
             ),
-            child: const Center(
-              child: Text("🐍", style: TextStyle(fontSize: 18)),
+            child: Center(
+              child: Text(icon, style: const TextStyle(fontSize: 18)),
             ),
           ),
+
+          // Code Practice button
+          GestureDetector(
+            onTap: _openCodePractice,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.15),
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: Colors.white.withOpacity(0.4)),
+              ),
+              child: const Row(
+                children: [
+                  Icon(Icons.terminal, size: 15, color: Colors.white),
+                  SizedBox(width: 6),
+                  Text(
+                    "Code Practice",
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+
+          // Back button
           TextButton.icon(
             onPressed: () => Navigator.pop(context),
             style: TextButton.styleFrom(
@@ -173,7 +274,7 @@ class _LessonQuizPageState extends State<LessonQuizPage> {
             ),
             icon: const Icon(Icons.arrow_back, size: 16, color: Colors.white),
             label: const Text(
-              "Back to Levels",
+              "Back",
               style: TextStyle(color: Colors.white, fontSize: 13),
             ),
           ),
@@ -225,10 +326,10 @@ class _LessonQuizPageState extends State<LessonQuizPage> {
                           ),
                         ),
                         Text(
-                          "Score: ${_answers.length > 0 ? _answers.entries.where((e) {
-                                  final q = _questions.firstWhere((q) => q['id'].toString() == e.key, orElse: () => {});
-                                  return q.isNotEmpty && e.value == q['correct_answer']?.toString().toLowerCase();
-                                }).length : 0} / $current",
+                          "Score: ${_answers.entries.where((e) {
+                            final q = _questions.firstWhere((q) => q['id'].toString() == e.key, orElse: () => {});
+                            return q.isNotEmpty && e.value == q['correct_answer']?.toString().toLowerCase();
+                          }).length} / $current",
                           style: const TextStyle(
                             fontSize: 13,
                             color: Colors.grey,
@@ -296,7 +397,7 @@ class _LessonQuizPageState extends State<LessonQuizPage> {
                               )
                             : Text(
                                 _currentIndex < _questions.length - 1
-                                    ? "Next Question"
+                                    ? "Next Question →"
                                     : "Submit Quiz",
                                 style: const TextStyle(
                                   fontSize: 16,
@@ -304,6 +405,39 @@ class _LessonQuizPageState extends State<LessonQuizPage> {
                                   fontWeight: FontWeight.bold,
                                 ),
                               ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 10),
+
+                    // Code Practice button — inside card
+                    SizedBox(
+                      width: double.infinity,
+                      height: 44,
+                      child: OutlinedButton.icon(
+                        onPressed: _openCodePractice,
+                        style: OutlinedButton.styleFrom(
+                          side: const BorderSide(
+                            color: Color(0xFFB7D46D),
+                            width: 1.5,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        icon: const Icon(
+                          Icons.terminal,
+                          color: Color(0xFFB7D46D),
+                          size: 18,
+                        ),
+                        label: const Text(
+                          "💻 Practice Code",
+                          style: TextStyle(
+                            color: Color(0xFFB7D46D),
+                            fontWeight: FontWeight.w600,
+                            fontSize: 14,
+                          ),
+                        ),
                       ),
                     ),
                   ],
@@ -338,16 +472,14 @@ class _LessonQuizPageState extends State<LessonQuizPage> {
           color: Colors.green,
           size: 22,
         );
-        if (isSelected) {
-          leadingWidget = Container(
-            width: 8,
-            height: 8,
-            decoration: const BoxDecoration(
-              color: Colors.green,
-              shape: BoxShape.circle,
-            ),
-          );
-        }
+        leadingWidget = Container(
+          width: 8,
+          height: 8,
+          decoration: const BoxDecoration(
+            color: Colors.green,
+            shape: BoxShape.circle,
+          ),
+        );
       } else if (isWrong) {
         borderColor = Colors.red;
         bgColor = Colors.red.withOpacity(0.08);
@@ -498,7 +630,12 @@ class _LessonQuizPageState extends State<LessonQuizPage> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const SizedBox(height: 16),
+              const SizedBox(height: 8),
+
+              // Emoji
+              Text(passed ? "🎉" : "😅", style: const TextStyle(fontSize: 52)),
+
+              const SizedBox(height: 12),
 
               Text(
                 passed ? "Great Job!" : "Keep Practicing!",
@@ -545,7 +682,7 @@ class _LessonQuizPageState extends State<LessonQuizPage> {
 
               const SizedBox(height: 20),
 
-              // ✅ XP earned — only shows on first attempt
+              // XP earned
               if (_xpEarned > 0 && !_isRetry)
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -572,7 +709,7 @@ class _LessonQuizPageState extends State<LessonQuizPage> {
                   ),
                 ),
 
-              // ✅ Retry message — no XP on retry
+              // Retry message
               if (_isRetry)
                 Container(
                   padding: const EdgeInsets.symmetric(
@@ -589,9 +726,11 @@ class _LessonQuizPageState extends State<LessonQuizPage> {
                     children: [
                       Icon(Icons.info_outline, color: Colors.grey, size: 20),
                       SizedBox(width: 8),
-                      Text(
-                        "No XP — already earned on first attempt",
-                        style: TextStyle(fontSize: 13, color: Colors.grey),
+                      Flexible(
+                        child: Text(
+                          "No XP — already earned on first attempt",
+                          style: TextStyle(fontSize: 13, color: Colors.grey),
+                        ),
                       ),
                     ],
                   ),
@@ -599,7 +738,33 @@ class _LessonQuizPageState extends State<LessonQuizPage> {
 
               const SizedBox(height: 28),
 
-              // Back to Lessons button
+              // ✅ Code Practice button on result screen
+              SizedBox(
+                width: double.infinity,
+                height: 48,
+                child: OutlinedButton.icon(
+                  onPressed: _openCodePractice,
+                  style: OutlinedButton.styleFrom(
+                    side: const BorderSide(color: Color(0xFFB7D46D), width: 2),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  icon: const Icon(Icons.terminal, color: Color(0xFFB7D46D)),
+                  label: const Text(
+                    "💻 Practice Code",
+                    style: TextStyle(
+                      color: Color(0xFFB7D46D),
+                      fontWeight: FontWeight.bold,
+                      fontSize: 15,
+                    ),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 10),
+
+              // Back to Lessons
               SizedBox(
                 width: double.infinity,
                 height: 50,
@@ -625,9 +790,9 @@ class _LessonQuizPageState extends State<LessonQuizPage> {
                 ),
               ),
 
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
 
-              // Try Again button
+              // Try Again
               SizedBox(
                 width: double.infinity,
                 height: 50,
@@ -697,6 +862,32 @@ class _LessonQuizPageState extends State<LessonQuizPage> {
               style: TextStyle(color: Colors.grey, fontSize: 14),
             ),
             const SizedBox(height: 24),
+
+            // Code Practice even with no quiz
+            SizedBox(
+              width: double.infinity,
+              height: 48,
+              child: OutlinedButton.icon(
+                onPressed: _openCodePractice,
+                style: OutlinedButton.styleFrom(
+                  side: const BorderSide(color: Color(0xFFB7D46D), width: 2),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                ),
+                icon: const Icon(Icons.terminal, color: Color(0xFFB7D46D)),
+                label: const Text(
+                  "💻 Practice Code Instead",
+                  style: TextStyle(
+                    color: Color(0xFFB7D46D),
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 10),
+
             SizedBox(
               width: double.infinity,
               height: 50,

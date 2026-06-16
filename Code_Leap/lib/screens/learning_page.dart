@@ -114,7 +114,11 @@ class _LearningPageState extends State<LearningPage> {
   }
 
   Widget _buildTile(String name) {
-    final bool isRecommended = widget.recommendedLanguage == name;
+    // ✅ FIX: Case-insensitive comparison so "python", "PYTHON", "Python" all match
+    final bool isRecommended =
+        widget.recommendedLanguage?.toLowerCase().trim() ==
+        name.toLowerCase().trim();
+
     final data =
         _languageData[name] ??
         {"desc": "Learn $name programming.", "img": "assets/python.png"};

@@ -50,7 +50,7 @@ class _ProfilePageState extends State<ProfilePage> {
                       child: Align(
                         alignment: Alignment.centerLeft,
                         child: Text(
-                          "Profile",
+                          "",
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: 22,
@@ -73,25 +73,34 @@ class _ProfilePageState extends State<ProfilePage> {
 
                     Text(
                       data?['username'] ?? '',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 20,
-                      ),
+                      style: const TextStyle(color: Colors.white, fontSize: 20),
                     ),
 
                     const SizedBox(height: 20),
 
-                    _tile(Icons.trending_up, "Current Rank",
-    (data?['level'] ?? 'beginner').toString().toUpperCase()),
+                    _tile(
+                      Icons.trending_up,
+                      "Current Rank",
+                      (data?['level'] ?? 'beginner').toString().toUpperCase(),
+                    ),
 
-_tile(Icons.star, "Total Experience",
-    "${data?['xp'] ?? 0} XP"),
+                    _tile(
+                      Icons.star,
+                      "Total Experience",
+                      "${data?['xp'] ?? 0} XP",
+                    ),
 
-_tile(Icons.local_fire_department, "Current Streak",
-    "${data?['streak'] ?? 0} Days"),
+                    _tile(
+                      Icons.local_fire_department,
+                      "Current Streak",
+                      "${data?['streak'] ?? 0} Days",
+                    ),
 
-_tile(Icons.access_time, "Last Active",
-    data?['last_active'] ?? 'N/A'),
+                    _tile(
+                      Icons.access_time,
+                      "Last Active",
+                      data?['last_active'] ?? 'N/A',
+                    ),
                   ],
                 ),
         ),
@@ -112,14 +121,22 @@ _tile(Icons.access_time, "Last Active",
         children: [
           Row(
             children: [
-              Icon(icon, color: const Color.fromARGB(179, 170, 231, 119), size: 20),
+              Icon(
+                icon,
+                color: const Color.fromARGB(179, 170, 231, 119),
+                size: 20,
+              ),
               const SizedBox(width: 10),
               Text(title, style: const TextStyle(color: Colors.white70)),
             ],
           ),
-          Text(value,
-              style: const TextStyle(
-                  color: Colors.white, fontWeight: FontWeight.bold)),
+          Text(
+            value,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
         ],
       ),
     );

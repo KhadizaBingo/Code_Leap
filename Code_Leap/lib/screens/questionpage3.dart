@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:code_leap/screens/auth_service.dart';
 import 'package:code_leap/screens/preference_page.dart';
 
 class Question3Page extends StatefulWidget {
@@ -26,7 +25,9 @@ class _Question3PageState extends State<Question3Page> {
     if (mounted) {
       Navigator.pushAndRemoveUntil(
         context,
-        MaterialPageRoute(builder: (context) => const PreferencePage()),
+        MaterialPageRoute(
+          builder: (context) => PreferencePage(username: widget.answer1),
+        ),
         (route) => false,
       );
     }
@@ -60,19 +61,21 @@ class _Question3PageState extends State<Question3Page> {
                 Row(
                   children: [
                     const Text(
-                      "Question 3 of 3",
+                      "Question 3 of 4",
                       style: TextStyle(color: Colors.grey),
                     ),
                     const Spacer(),
                     Row(
-                      children: List.generate(3, (i) {
+                      children: List.generate(4, (i) {
                         return Container(
                           margin: const EdgeInsets.only(left: 4),
                           width: 10,
                           height: 10,
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
-                            color: const Color(0xFFB7D46D),
+                            color: i < 3
+                                ? const Color(0xFFB7D46D)
+                                : Colors.grey.shade300,
                           ),
                         );
                       }),
@@ -85,7 +88,7 @@ class _Question3PageState extends State<Question3Page> {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(4),
                   child: LinearProgressIndicator(
-                    value: 1.0,
+                    value: 3 / 4,
                     backgroundColor: Colors.grey.shade200,
                     color: const Color(0xFFB7D46D),
                     minHeight: 5,
@@ -131,7 +134,7 @@ class _Question3PageState extends State<Question3Page> {
                     child: _isLoading
                         ? const CircularProgressIndicator(color: Colors.white)
                         : Text(
-                            "Start Learning 🚀",
+                            "Next →",
                             style: TextStyle(
                               color: selected != null
                                   ? Colors.white
@@ -152,6 +155,7 @@ class _Question3PageState extends State<Question3Page> {
 
   Widget option(String text) {
     bool isSelected = selected == text;
+
     return GestureDetector(
       onTap: () => setState(() => selected = text),
       child: Container(
